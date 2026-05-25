@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Kuis: Petualangan Arduino & LDR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a, #3b82f6, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: white;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        h1, h2, h3, .font-title {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+        .btn-game {
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 #0f172a;
+        }
+        
+        .btn-game:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #0f172a;
+        }
+
+        .card-glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .emoji-gambar {
+            font-size: 5rem;
+            filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.3));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .mission-locked {
+            opacity: 0.6;
+            filter: grayscale(100%);
+            cursor: not-allowed;
+        }
+
+        .option-btn {
+            background: white;
+            color: #1e3a8a;
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #94a3b8;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .option-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #94a3b8;
+        }
+
+        .correct-ans { background: #22c55e !important; color: white !important; box-shadow: 0 4px 0 #166534 !important; }
+        .wrong-ans { background: #ef4444 !important; color: white !important; box-shadow: 0 4px 0 #991b1b !important; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 text-center">
+
+    <!-- Audio Effects (Using standard base64 or generated tones in JS, omitting external files to keep it single file) -->
+    
+    <!-- SCREEN 1: WELCOME -->
+    <div id="screen-welcome" class="screen active flex-col items-center max-w-md w-full">
+        <div class="emoji-gambar mb-6">🤖💡</div>
+        <h1 class="text-4xl md:text-5xl text-yellow-300 drop-shadow-lg mb-4 leading-tight">Game Kuis:<br>Arduino & LDR</h1>
+        <p class="text-lg mb-8 bg-black/30 p-4 rounded-xl backdrop-blur-sm">
+            Selamat datang di dunia mikrokontroler! Uji pengetahuanmu tentang Arduino dan Sensor Cahaya (LDR) melalui 7 misi seru.
+        </p>
+        <button onclick="showScreen('screen-name')" class="btn-game bg-yellow-400 hover:bg-yellow-300 text-blue-900 font-title text-2xl py-4 px-10 rounded-full w-full max-w-xs">
+            MULAI <i class="fas fa-play ml-2"></i>
+        </button>
+    </div>
+
+    <!-- SCREEN 2: NAME INPUT -->
+    <div id="screen-name" class="screen flex-col items-center max-w-md w-full">
+        <h2 class="text-3xl text-yellow-300 mb-6 font-title">Siapa Namamu?</h2>
+        <div class="card-glass p-6 rounded-2xl w-full mb-6">
+            <i class="fas fa-user-astronaut text-4xl mb-4 text-white"></i>
+            <input type="text" id="playerName" placeholder="Masukkan Nama..." maxlength="15" 
+                   class="w-full text-center text-2xl p-3 rounded-xl text-blue-900 font-bold focus:outline-none focus:ring-4 ring-yellow-400 mb-4">
+            <p id="nameError" class="text-red-300 hidden text-sm font-bold">Nama tidak boleh kosong!</p>
+        </div>
+        <button onclick="startGame()" class="btn-game bg-green-500 hover:bg-green-400 text-white font-title text-xl py-3 px-8 rounded-full w-full max-w-xs">
+            LANJUT <i class="fas fa-arrow-right ml-2"></i>
+        </button>
+        <button onclick="showScreen('screen-welcome')" class="mt-4 text-sm text-gray-300 underline">Kembali</button>
+    </div>
+
+    <!-- SCREEN 3: MISSION SELECT -->
+    <div id="screen-missions" class="screen flex-col items-center max-w-lg w-full py-6">
+        
+        <!-- Player Stats -->
+        <div class="card-glass w-full rounded-2xl p-4 mb-6 flex justify-between items-center">
+            <div class="text-left">
+                <div class="text-sm text-gray-200">Pemain:</div>
+                <div id="displayPlayerName" class="font-title text-xl text-yellow-300">Player</div>
+            </div>
+            <div class="text-right flex flex-col items-end">
+                <div class="text-sm text-gray-200">Total XP:</div>
+                <div class="font-title text-2xl text-green-400 flex items-center">
+                    <i class="fas fa-star mr-1"></i> <span id="displayXp">0</span>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="text-2xl text-white mb-4 font-title drop-shadow-md">Pilih Misi</h2>
+        
+        <!-- Missions Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full" id="missionGrid">
+            <!-- Missions dynamically generated here -->
+        </div>
+    </div>
+
+    <!-- SCREEN 4: QUIZ -->
+    <div id="screen-quiz" class="screen flex-col items-center max-w-md w-full">
+        <!-- Header -->
+        <div class="flex justify-between w-full mb-4 items-center">
+            <div class="bg-blue-900/50 px-4 py-2 rounded-full font-bold text-sm" id="quizMissionTitle">
+                Misi 1
+            </div>
+            <div class="bg-blue-900/50 px-4 py-2 rounded-full font-bold text-sm">
+                Soal <span id="questionNumber">1</span>/5
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-700 rounded-full h-2.5 mb-6">
+            <div id="quizProgress" class="bg-yellow-400 h-2.5 rounded-full transition-all duration-300" style="width: 20%"></div>
+        </div>
+
+        <!-- Question Card -->
+        <div class="card-glass p-6 rounded-2xl w-full mb-6 relative">
+            <div id="quizImage" class="emoji-gambar mb-4">❓</div>
+            <h3 id="quizQuestion" class="text-lg md:text-xl font-bold mb-4">Pertanyaan akan muncul di sini?</h3>
+            
+            <!-- Options -->
+            <div class="grid grid-cols-1 gap-3" id="quizOptions">
+                <!-- Buttons dynamically generated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 5: MISSION RESULT -->
+    <div id="screen-result" class="screen flex-col items-center max-w-md w-full">
+        <div id="resultIcon" class="text-6xl mb-4">🏆</div>
+        <h2 id="resultTitle" class="text-3xl text-yellow-300 mb-2 font-title">Misi Selesai!</h2>
+        <div class="card-glass p-6 rounded-2xl w-full mb-6">
+            <p class="text-lg mb-2">Skor Misi Ini:</p>
+            <div class="text-5xl font-title mb-4" id="resultScore">5/5</div>
+            <p class="text-lg mb-1">XP Didapatkan:</p>
+            <div class="text-3xl font-title text-green-400 mb-4">+<span id="resultXpGained">100</span> XP</div>
+            
+            <p id="resultMessage" class="text-sm italic text-gray-200">Luar biasa! Kamu siap untuk misi selanjutnya.</p>
+        </div>
+        <button onclick="finishMission()" class="btn-game bg-blue-500 hover:bg-blue-400 text-white font-title text-xl py-3 px-8 rounded-full w-full">
+            LANJUTKAN <i class="fas fa-check ml-2"></i>
+        </button>
+    </div>
+
+    <script>
+        // --- DATA SOAL KUIS (7 Misi x 5 Soal = 35 Soal) ---
+        const gameData = [
+            {
+                id: 1,
+                title: "Misi 1: Dasar Arduino",
+                icon: "fa-microchip",
+                questions: [
+                    { img: "🎛️", q: "Papan mikrokontroler yang sering digunakan untuk belajar elektronik pemula adalah?", a: "Arduino Uno", options: ["Arduino Uno", "Raspberry Pi", "ESP32", "Intel Core"] },
+                    { img: "🔌", q: "Kabel berwarna-warni untuk menghubungkan komponen di breadboard disebut?", a: "Kabel Jumper", options: ["Kabel Jumper", "Kabel LAN", "Kabel USB", "Kabel Listrik"] },
+                    { img: "🕳️", q: "Papan berlubang putih untuk merangkai komponen tanpa perlu menyolder adalah?", a: "Breadboard", options: ["Breadboard", "Motherboard", "Keyboard", "Whiteboard"] },
+                    { img: "🧠", q: "IC (Integrated Circuit) atau 'otak' utama pada papan Arduino Uno adalah?", a: "ATmega328P", options: ["ATmega328P", "Snapdragon", "Intel i5", "NodeMCU"] },
+                    { img: "💻", q: "Kabel yang digunakan untuk menghubungkan Arduino Uno ke laptop/komputer adalah?", a: "Kabel USB", options: ["Kabel USB", "Kabel HDMI", "Kabel VGA", "Kabel Audio"] }
+                ]
+            },
+            {
+                id: 2,
+                title: "Misi 2: Mengenal LDR",
+                icon: "fa-sun",
+                questions: [
+                    { img: "☀️", q: "LDR adalah singkatan dari?", a: "Light Dependent Resistor", options: ["Light Dependent Resistor", "Low Drop Rate", "Light Direct Ray", "Laser Diode Receiver"] },
+                    { img: "🌑", q: "Jika kondisi ruangan GELAP, nilai resistansi (hambatan) LDR akan?", a: "Meningkat sangat besar", options: ["Meningkat sangat besar", "Menurun drastis", "Tetap saja", "Menjadi nol"] },
+                    { img: "🔦", q: "Jika LDR terkena cahaya TERANG, nilai resistansinya akan?", a: "Menurun", options: ["Menurun", "Meningkat", "Tidak berubah", "Putus"] },
+                    { img: "📷", q: "Secara fungsi, LDR sering digunakan sebagai sensor untuk mendeteksi apa?", a: "Intensitas Cahaya", options: ["Intensitas Cahaya", "Suhu Ruangan", "Kelembaban", "Gerakan"] },
+                    { img: "〰️", q: "Berdasarkan jenisnya, LDR termasuk dalam keluarga komponen apa?", a: "Resistor", options: ["Resistor", "Kapasitor", "Transistor", "Dioda"] }
+                ]
+            },
+            {
+                id: 3,
+                title: "Misi 3: Komponen Pendukung",
+                icon: "fa-lightbulb",
+                questions: [
+                    { img: "🏮", q: "Komponen elektronik yang dapat memancarkan cahaya saat dialiri arus listrik adalah?", a: "LED", options: ["LED", "LDR", "Buzzer", "Motor DC"] },
+                    { img: "⚡", q: "Komponen yang berfungsi menghambat arus listrik agar LED tidak cepat rusak/terbakar adalah?", a: "Resistor", options: ["Resistor", "Baterai", "Kapasitor", "Saklar"] },
+                    { img: "📏", q: "Satuan ukur untuk nilai hambatan pada Resistor adalah?", a: "Ohm", options: ["Ohm", "Volt", "Ampere", "Watt"] },
+                    { img: "➕", q: "Kaki LED yang ukurannya lebih panjang menunjukkan kutub apa?", a: "Positif (Anoda)", options: ["Positif (Anoda)", "Negatif (Katoda)", "Ground", "Netral"] },
+                    { img: "➖", q: "Kaki LED yang lebih pendek biasanya dihubungkan ke pin apa pada papan Arduino?", a: "GND (Ground)", options: ["GND (Ground)", "5V", "Pin 13", "Vin"] }
+                ]
+            },
+            {
+                id: 4,
+                title: "Misi 4: Rangkaian LDR",
+                icon: "fa-network-wired",
+                questions: [
+                    { img: "🔋", q: "Pin pada Arduino yang mengeluarkan sumber tegangan 5 Volt adalah?", a: "Pin 5V", options: ["Pin 5V", "Pin GND", "Pin A0", "Pin 13"] },
+                    { img: "⬇️", q: "Pin Ground (GND) pada Arduino berfungsi sebagai kutub?", a: "Negatif / 0V", options: ["Negatif / 0V", "Positif 5V", "Input Data", "Output Suara"] },
+                    { img: "🎛️", q: "Karena LDR menghasilkan nilai analog yang bervariasi, kita membacanya melalui pin?", a: "Pin Analog (A0-A5)", options: ["Pin Analog (A0-A5)", "Pin Digital (0-13)", "Pin 5V", "Pin TX/RX"] },
+                    { img: "🔗", q: "LDR dipasang bersama Resistor 10k Ohm agar tegangan bisa dibaca. Rangkaian ini disebut?", a: "Pembagi Tegangan", options: ["Pembagi Tegangan", "Rangkaian Paralel", "Korsleting", "Loop Tertutup"] },
+                    { img: "🖇️", q: "Titik pertemuan antara LDR dan Resistor pada breadboard dihubungkan ke?", a: "Pin Analog Arduino", options: ["Pin Analog Arduino", "GND langsung", "5V langsung", "Lampu LED"] }
+                ]
+            },
+            {
+                id: 5,
+                title: "Misi 5: Pemrograman Dasar",
+                icon: "fa-code",
+                questions: [
+                    { img: "📝", q: "Blok fungsi pada Arduino IDE yang dijalankan HANYA SEKALI saat awal menyala adalah?", a: "void setup()", options: ["void setup()", "void loop()", "Serial.print()", "delay()"] },
+                    { img: "🔄", q: "Blok fungsi yang dijalankan BERULANG-ULANG terus menerus adalah?", a: "void loop()", options: ["void loop()", "void setup()", "void main()", "digitalRead()"] },
+                    { img: "⚙️", q: "Perintah awal untuk mengatur status sebuah pin sebagai INPUT atau OUTPUT adalah?", a: "pinMode()", options: ["pinMode()", "digitalRead()", "analogWrite()", "delay()"] },
+                    { img: "📥", q: "Jika kita ingin membaca data dari Sensor LDR, pin tersebut harus diatur sebagai?", a: "INPUT", options: ["INPUT", "OUTPUT", "HIGH", "LOW"] },
+                    { img: "📤", q: "Jika kita ingin Arduino menyalakan Lampu LED, pin LED harus diatur sebagai?", a: "OUTPUT", options: ["OUTPUT", "INPUT", "HIGH", "LOW"] }
+                ]
+            },
+            {
+                id: 6,
+                title: "Misi 6: Membaca Data",
+                icon: "fa-desktop",
+                questions: [
+                    { img: "📖", q: "Perintah untuk membaca nilai sensor LDR dari pin Analog (misal A0) adalah?", a: "analogRead()", options: ["analogRead()", "digitalRead()", "analogWrite()", "Serial.read()"] },
+                    { img: "🔢", q: "Berapakah rentang nilai yang dihasilkan oleh perintah analogRead() pada Arduino Uno?", a: "0 - 1023", options: ["0 - 1023", "0 - 255", "1 - 100", "0 - 10"] },
+                    { img: "💻", q: "Perintah di void setup() agar kita bisa melihat nilai sensor di layar komputer adalah?", a: "Serial.begin()", options: ["Serial.begin()", "pinMode()", "delay()", "if"] },
+                    { img: "🖨️", q: "Perintah untuk mencetak nilai ke Serial Monitor lalu otomatis pindah ke baris baru?", a: "Serial.println()", options: ["Serial.println()", "Serial.print()", "Serial.write()", "LCD.print()"] },
+                    { img: "⏱️", q: "Perintah untuk memberi waktu tunggu (jeda) pada program adalah?", a: "delay()", options: ["delay()", "wait()", "stop()", "pause()"] }
+                ]
+            },
+            {
+                id: 7,
+                title: "Misi 7: Logika Cahaya",
+                icon: "fa-robot",
+                questions: [
+                    { img: "🧠", q: "Untuk membuat keputusan 'JIKA gelap MAKA nyalakan lampu', perintah logika apa yang dipakai?", a: "if ... else", options: ["if ... else", "for ... loop", "while", "switch ... case"] },
+                    { img: "💡", q: "Perintah untuk memberikan tegangan 5V (menyalakan LED) pada pin digital adalah?", a: "digitalWrite(pin, HIGH)", options: ["digitalWrite(pin, HIGH)", "digitalWrite(pin, LOW)", "analogRead()", "delay()"] },
+                    { img: "🌑", q: "Perintah untuk mematikan LED (menjadikan pin 0V) adalah?", a: "digitalWrite(pin, LOW)", options: ["digitalWrite(pin, LOW)", "digitalWrite(pin, HIGH)", "digitalRead()", "pinMode()"] },
+                    { img: "📉", q: "Apa arti dari kode program ini:  if(nilaiCahaya < 300) { ... }", a: "Jika nilai cahaya kurang dari 300", options: ["Jika nilai cahaya kurang dari 300", "Jika nilai cahaya lebih dari 300", "Jika nilai sama dengan 300", "Jika nilai lampu menyala"] },
+                    { img: "🏆", q: "Selamat! Kamu berhasil membuat lampu otomatis. Gabungan teknologi apa ini?", a: "Arduino + LDR + LED", options: ["Arduino + LDR + LED", "Arduino + Motor + Roda", "LDR + Speaker + Baterai", "Komputer + Mouse + Keyboard"] }
+                ]
+            }
+        ];
+
+        // --- GAME STATE ---
+        let state = {
+            playerName: "",
+            xp: 0,
+            unlockedMission: 1, // Start with mission 1 unlocked
+            currentMissionId: null,
+            currentQuestionIndex: 0,
+            missionScore: 0,
+            missionQuestions: []
+        };
+
+        // --- FUNCTIONS ---
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById('playerName').value.trim();
+            if(nameInput === "") {
+                document.getElementById('nameError').classList.remove('hidden');
+                document.getElementById('playerName').classList.add('ring-red-500');
+                return;
+            }
+            state.playerName = nameInput;
+            document.getElementById('displayPlayerName').innerText = state.playerName;
+            renderMissions();
+            showScreen('screen-missions');
+        }
+
+        function renderMissions() {
+            document.getElementById('displayXp').innerText = state.xp;
+            const grid = document.getElementById('missionGrid');
+            grid.innerHTML = "";
+
+            gameData.forEach((mission, index) => {
+                const isUnlocked = mission.id <= state.unlockedMission;
+                
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl text-left relative overflow-hidden transition-all duration-300 ${isUnlocked ? 'bg-white/10 border border-white/30 hover:bg-white/20 cursor-pointer shadow-lg' : 'mission-locked bg-black/20 border border-transparent'}`;
+                
+                if(isUnlocked) {
+                    card.onclick = () => startMission(mission.id);
+                }
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="${isUnlocked ? 'bg-yellow-400 text-blue-900' : 'bg-gray-600 text-gray-400'} w-12 h-12 rounded-full flex items-center justify-center text-2xl">
+                                <i class="fas ${mission.icon}"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg leading-tight">${mission.title}</h3>
+                                <p class="text-xs ${isUnlocked ? 'text-green-300' : 'text-gray-400'} mt-1">
+                                    ${isUnlocked ? (mission.id < state.unlockedMission ? 'Selesai ✓' : 'Siap Dimainkan!') : 'Terkunci 🔒'}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function startMission(missionId) {
+            state.currentMissionId = missionId;
+            state.currentQuestionIndex = 0;
+            state.missionScore = 0;
+            
+            // Get mission data
+            const missionData = gameData.find(m => m.id === missionId);
+            document.getElementById('quizMissionTitle').innerText = "Misi " + missionId;
+            
+            // Clone questions to avoid mutating original
+            state.missionQuestions = JSON.parse(JSON.stringify(missionData.questions));
+            
+            loadQuestion();
+            showScreen('screen-quiz');
+        }
+
+        // Fisher-Yates Shuffle for Options (Jawaban Acak)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function loadQuestion() {
+            const qIndex = state.currentQuestionIndex;
+            const currentQ = state.missionQuestions[qIndex];
+            
+            // Update UI
+            document.getElementById('questionNumber').innerText = qIndex + 1;
+            document.getElementById('quizProgress').style.width = `${((qIndex) / 5) * 100}%`;
+            
+            const imgEl = document.getElementById('quizImage');
+            imgEl.innerText = currentQ.img;
+            imgEl.style.animation = 'none'; // reset animation
+            setTimeout(() => imgEl.style.animation = 'float 3s ease-in-out infinite', 10);
+            
+            document.getElementById('quizQuestion').innerText = currentQ.q;
+            
+            // Setup Options
+            const optionsDiv = document.getElementById('quizOptions');
+            optionsDiv.innerHTML = "";
+            
+            const shuffledOptions = shuffleArray([...currentQ.options]);
+            
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn text-left text-sm md:text-base";
+                btn.innerText = opt;
+                btn.onclick = () => handleAnswer(btn, opt, currentQ.a);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(btn, selectedOption, correctOption) {
+            // Disable all buttons immediately
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => {
+                b.onclick = null;
+                b.style.cursor = 'default';
+            });
+
+            const isCorrect = selectedOption === correctOption;
+            
+            if(isCorrect) {
+                btn.classList.add('correct-ans');
+                btn.style.animation = "pop 0.3s ease";
+                state.missionScore++;
+                state.xp += 20; // 20 XP per correct answer
+            } else {
+                btn.classList.add('wrong-ans');
+                btn.style.animation = "shake 0.4s ease";
+                // highlight correct answer
+                allBtns.forEach(b => {
+                    if(b.innerText === correctOption) {
+                        b.classList.add('correct-ans');
+                    }
+                });
+            }
+
+            // Move to next question after delay
+            setTimeout(() => {
+                state.currentQuestionIndex++;
+                if(state.currentQuestionIndex < 5) {
+                    loadQuestion();
+                } else {
+                    showMissionResult();
+                }
+            }, 1500);
+        }
+
+        function showMissionResult() {
+            // Update progress bar to 100%
+            document.getElementById('quizProgress').style.width = '100%';
+            
+            setTimeout(() => {
+                const score = state.missionScore;
+                const xpGained = score * 20;
+                
+                document.getElementById('resultScore').innerText = `${score}/5`;
+                document.getElementById('resultXpGained').innerText = xpGained;
+                
+                const icon = document.getElementById('resultIcon');
+                const title = document.getElementById('resultTitle');
+                const msg = document.getElementById('resultMessage');
+
+                if(score >= 3) {
+                    icon.innerText = "🌟";
+                    title.innerText = "Misi Berhasil!";
+                    title.className = "text-3xl text-yellow-300 mb-2 font-title";
+                    msg.innerText = "Kerja bagus! Terus kumpulkan XP.";
+                    
+                    // Unlock next mission if it's the current highest
+                    if(state.currentMissionId === state.unlockedMission && state.unlockedMission < 7) {
+                        state.unlockedMission++;
+                    }
+                } else {
+                    icon.innerText = "💀";
+                    title.innerText = "Misi Gagal!";
+                    title.className = "text-3xl text-red-400 mb-2 font-title";
+                    msg.innerText = "Nilaimu kurang. Coba pelajari lagi dan ulangi misinya!";
+                }
+
+                showScreen('screen-result');
+            }, 500);
+        }
+
+        function finishMission() {
+            renderMissions();
+            showScreen('screen-missions');
+            
+            // Check if game completely finished
+            if(state.currentMissionId === 7 && state.missionScore >= 3) {
+                setTimeout(() => {
+                    alert(`🎉 SELAMAT ${state.playerName}! Kamu telah menyelesaikan semua misi Arduino & LDR dengan total XP: ${state.xp}!`);
+                }, 500);
+            }
+        }
+
+        // Initialize Name Input Enter Key
+        document.getElementById('playerName').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                startGame();
+            }
+        });
+
+    </script>
+</body>
+</html>
